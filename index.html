@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eid Salami Counter Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Hind Siliguri', sans-serif;
+            background-color: #064e3b; 
+            background-image: url("https://www.transparenttextures.com/patterns/p6.png");
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .eid-card {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(10px);
+            border: 2px solid #f59e0b;
+        }
+
+        .golden-text {
+            color: #b45309;
+        }
+
+        .salami-item, .history-item {
+            transition: all 0.2s ease-out;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .salami-item:hover {
+            transform: scale(1.02);
+            background-color: #fffbeb;
+        }
+
+        .sl-badge {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            color: white;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        #scrollArea::-webkit-scrollbar {
+            width: 5px;
+        }
+        #scrollArea::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 10px;
+        }
+
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-item {
+            animation: fadeInScale 0.3s ease forwards;
+        }
+
+        .tab-active {
+            color: #064e3b;
+            border-bottom: 2px solid #f59e0b;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex items-start justify-center">
+    <div class="w-full max-w-md eid-card rounded-[2.5rem] overflow-hidden shadow-2xl relative">
+        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-yellow-400 via-yellow-600 to-yellow-400"></div>
+        
+        <!-- Header -->
+        <div class="bg-emerald-900 p-6 text-white text-center relative overflow-hidden">
+            <h1 class="text-3xl font-bold mb-1">ঈদ মোবারক</h1>
+            <p class="text-yellow-400 font-medium text-xs">🌙 ডিজিটাল সেলামি ডায়েরি</p>
+        </div>
+
+        <!-- Total Wallet -->
+        <div class="mx-6 -mt-6 bg-white rounded-2xl shadow-lg border border-yellow-100 p-4 text-center relative z-10">
+            <p class="text-gray-400 text-[10px] font-bold uppercase tracking-widest mb-1">মোট সেলামি জমা</p>
+            <div class="flex items-center justify-center gap-2">
+                <span class="text-xl font-bold golden-text">৳</span>
+                <h2 id="totalAmount" class="text-4xl font-black text-emerald-800 tabular-nums">0</h2>
+            </div>
+        </div>
+
+        <!-- Input Form -->
+        <div id="formSection" class="p-6 space-y-3">
+            <input type="hidden" id="editIndex" value="-1">
+            <div class="grid grid-cols-2 gap-3">
+                <div class="col-span-2">
+                    <input type="text" id="giverName" placeholder="দাতার নাম (যেমন: বড় ভাই)" 
+                        class="w-full px-4 py-3 bg-emerald-50/50 border-2 border-emerald-100 rounded-xl focus:border-yellow-500 focus:bg-white outline-none transition-all text-sm">
+                </div>
+                <div class="col-span-2">
+                    <input type="number" id="amount" placeholder="টাকার পরিমাণ" 
+                        class="w-full px-4 py-3 bg-emerald-50/50 border-2 border-emerald-100 rounded-xl focus:border-yellow-500 focus:bg-white outline-none transition-all text-sm">
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button id="addBtn" onclick="handleSave()" 
+                    class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl shadow-md transition-all active:scale-95 text-sm">
+                    <span id="btnText">সেভ করুন</span>
+                </button>
+                <button id="cancelEdit" onclick="resetForm()" 
+                    class="hidden px-4 bg-gray-100 text-gray-500 font-bold rounded-xl text-sm">
+                    বাতিল
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="flex px-6 border-b border-gray-100">
+            <button id="tabList" onclick="switchTab('list')" class="flex-1 py-2 text-sm font-bold tab-active transition-all">সেলামি তালিকা</button>
+            <button id="tabHistory" onclick="switchTab('history')" class="flex-1 py-2 text-sm font-bold text-gray-400 transition-all">হিস্ট্রি (Log)</button>
+        </div>
+
+        <!-- Content Area -->
+        <div class="px-6 py-4">
+            <div id="scrollArea" class="space-y-3 max-h-80 overflow-y-auto pr-1 min-h-[200px]">
+                <!-- Dynamic Content -->
+            </div>
+            
+            <div id="emptyState" class="hidden flex flex-col items-center justify-center py-10 text-emerald-200">
+                <p class="text-xs italic">কোনো তথ্য পাওয়া যায়নি</p>
+            </div>
+
+            <div class="mt-4 flex justify-end">
+                <button onclick="clearAllData()" class="text-[10px] text-red-400 hover:text-red-600 font-bold uppercase tracking-tighter">ডেটা ক্লিয়ার করুন</button>
+            </div>
+        </div>
+        
+        <div class="bg-emerald-50 py-2 text-center">
+            <p class="text-[9px] text-emerald-700 font-medium uppercase tracking-[0.2em]">Eid Salami Counter v2.5</p>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-10 left-1/2 -translate-x-1/2 bg-emerald-900 text-yellow-400 px-6 py-3 rounded-full text-xs font-bold shadow-2xl opacity-0 transition-all duration-300 pointer-events-none z-50"></div>
+
+    <script>
+        let salamiData = [];
+        let historyLogs = [];
+        let currentTab = 'list';
+        
+        const STORAGE_KEY = 'eid_salami_pro_data';
+        const LOGS_KEY = 'eid_salami_pro_logs';
+
+        const scrollArea = document.getElementById('scrollArea');
+        const emptyState = document.getElementById('emptyState');
+        const totalDisplay = document.getElementById('totalAmount');
+        const nameInput = document.getElementById('giverName');
+        const amountInput = document.getElementById('amount');
+        const editIndexInput = document.getElementById('editIndex');
+        const btnText = document.getElementById('btnText');
+        const cancelBtn = document.getElementById('cancelEdit');
+        const toast = document.getElementById('toast');
+
+        window.onload = () => {
+            const storedData = localStorage.getItem(STORAGE_KEY);
+            const storedLogs = localStorage.getItem(LOGS_KEY);
+            if (storedData) salamiData = JSON.parse(storedData);
+            if (storedLogs) historyLogs = JSON.parse(storedLogs);
+            renderUI();
+        };
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.getElementById('tabList').className = `flex-1 py-2 text-sm font-bold transition-all ${tab === 'list' ? 'tab-active' : 'text-gray-400'}`;
+            document.getElementById('tabHistory').className = `flex-1 py-2 text-sm font-bold transition-all ${tab === 'history' ? 'tab-active' : 'text-gray-400'}`;
+            renderUI();
+        }
+
+        function addLog(action, details) {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' });
+            const dateStr = now.toLocaleDateString('bn-BD');
+            historyLogs.unshift({
+                action, 
+                details,
+                timestamp: `${dateStr} | ${timeStr}`
+            });
+            // Keep only last 50 logs
+            if (historyLogs.length > 50) historyLogs.pop();
+            localStorage.setItem(LOGS_KEY, JSON.stringify(historyLogs));
+        }
+
+        function renderUI() {
+            scrollArea.innerHTML = '';
+            let total = 0;
+
+            if (currentTab === 'list') {
+                if (salamiData.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    [...salamiData].reverse().forEach((item, revIdx) => {
+                        const originalIndex = (salamiData.length - 1) - revIdx;
+                        total += parseFloat(item.amount);
+
+                        const div = document.createElement('div');
+                        div.className = "salami-item animate-item flex items-center justify-between p-3 bg-white rounded-xl shadow-sm";
+                        div.innerHTML = `
+                            <div class="flex items-center gap-3">
+                                <div class="sl-badge">${originalIndex + 1}</div>
+                                <div>
+                                    <p class="font-bold text-emerald-900 text-sm leading-tight">${item.name}</p>
+                                    <p class="text-emerald-600 font-bold text-[11px]">৳ ${item.amount.toLocaleString()}</p>
+                                </div>
+                            </div>
+                            <div class="flex gap-1">
+                                <button onclick="editItem(${originalIndex})" class="p-1.5 text-blue-500 hover:bg-blue-50 rounded-lg">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                                </button>
+                                <button onclick="deleteItem(${originalIndex})" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg">
+                                    <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                </button>
+                            </div>
+                        `;
+                        scrollArea.appendChild(div);
+                    });
+                }
+            } else {
+                // History Mode
+                if (historyLogs.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    historyLogs.forEach(log => {
+                        const div = document.createElement('div');
+                        div.className = "history-item p-3 bg-gray-50 rounded-lg border-l-2 border-emerald-300";
+                        div.innerHTML = `
+                            <div class="flex justify-between items-start">
+                                <span class="text-[10px] font-bold uppercase ${log.action === 'যোগ' ? 'text-emerald-600' : log.action === 'মুছে ফেলা' ? 'text-red-600' : 'text-blue-600'}">${log.action}</span>
+                                <span class="text-[9px] text-gray-400">${log.timestamp}</span>
+                            </div>
+                            <p class="text-xs text-gray-700 mt-1">${log.details}</p>
+                        `;
+                        scrollArea.appendChild(div);
+                    });
+                }
+            }
+
+            // Calculate total regardless of tab for top display
+            let calcTotal = salamiData.reduce((sum, item) => sum + parseFloat(item.amount), 0);
+            totalDisplay.innerText = calcTotal.toLocaleString();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(salamiData));
+        }
+
+        function handleSave() {
+            const name = nameInput.value.trim();
+            const amount = parseFloat(amountInput.value);
+            const index = parseInt(editIndexInput.value);
+
+            if (!name || isNaN(amount)) {
+                showToast("সঠিক তথ্য দিন ⚠️");
+                return;
+            }
+
+            if (index > -1) {
+                const old = salamiData[index];
+                salamiData[index] = { name, amount };
+                addLog('আপডেট', `${old.name} (৳${old.amount}) → ${name} (৳${amount})`);
+                showToast("আপডেট হয়েছে! ✨");
+            } else {
+                salamiData.push({ name, amount });
+                addLog('যোগ', `${name} থেকে ৳${amount} পাওয়া গেছে`);
+                showToast("সেলামি যোগ হয়েছে! 🌙");
+            }
+
+            resetForm();
+            if(currentTab !== 'list') switchTab('list');
+            else renderUI();
+        }
+
+        function editItem(index) {
+            const item = salamiData[index];
+            nameInput.value = item.name;
+            amountInput.value = item.amount;
+            editIndexInput.value = index;
+            btnText.innerText = "আপডেট করুন";
+            cancelBtn.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            nameInput.focus();
+        }
+
+        function deleteItem(index) {
+            const item = salamiData[index];
+            addLog('মুছে ফেলা', `${item.name} এর ৳${item.amount} এন্ট্রি ডিলিট করা হয়েছে`);
+            salamiData.splice(index, 1);
+            renderUI();
+            showToast("মুছে ফেলা হয়েছে 🗑️");
+            if (parseInt(editIndexInput.value) === index) resetForm();
+        }
+
+        function clearAllData() {
+            if (confirm("আপনি কি নিশ্চিতভাবে সব তথ্য মুছে ফেলতে চান?")) {
+                salamiData = [];
+                historyLogs = [];
+                localStorage.removeItem(STORAGE_KEY);
+                localStorage.removeItem(LOGS_KEY);
+                renderUI();
+                showToast("সব ক্লিয়ার করা হয়েছে");
+            }
+        }
+
+        function resetForm() {
+            nameInput.value = '';
+            amountInput.value = '';
+            editIndexInput.value = '-1';
+            btnText.innerText = "সেভ করুন";
+            cancelBtn.classList.add('hidden');
+        }
+
+        function showToast(msg) {
+            toast.innerText = msg;
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.replace('opacity-100', 'opacity-0');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
+
